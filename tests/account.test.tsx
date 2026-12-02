@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { findEmail } from '../src/collectors/account.collector'
 import type { InspectorState } from '../src/domain/models'
 import { footerParts } from '../src/ui/above-prompt'
-import { BAND, SESSION_ID, stubEngine } from './engine-stubs'
+import { BAND, SESSION_ID, stubEngine, type Session } from './engine-stubs'
 
 async function texts(view: { findAll: (query: { type: 'Text' }) => Promise<{ text: string }[]> }): Promise<string[]> {
   return (await view.findAll({ type: 'Text' })).map(found => found.text)
@@ -42,6 +42,39 @@ test('refused by the privacy mods, the email comes from the context, which passe
   expect(answer.blocks).toEqual(blocks)
   await clock.advance(60_000)
   expect(after(await texts(band), 'account')).toBe('dev@example.com')
+  await band.unmount()
+})
+
+test('a switch to another account shows at the next refresh', async ($, on) => {
+  const session: Session = { id: SESSION_ID, identity: { kind: 'claude.ai', email: 'dev@example.com' } }
+  const { clock } = stubEngine(on, session)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const band = await $.ui.mount({ ...ROOMY, surface: 'terminal' })
+  expect(after(await texts(band), 'account')).toBe('dev@example.com')
+
+  session.identity = { kind: 'console' }
+  await clock.advance(60_000)
+  expect(after(await texts(band), 'account')).toBe('console')
+
+  session.identity = { kind: 'claude.ai', email: 'other@example.com' }
+  await clock.advance(60_000)
+  expect(after(await texts(band), 'account')).toBe('other@example.com')
+  await band.unmount()
+})
+
+test('a new address in the context replaces the one read before', async ($, on) => {
+  const { clock } = stubEngine(on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const band = await $.ui.mount({ ...ROOMY, surface: 'terminal' })
+  await $.prompt.context({ blocks: [EMAIL_BLOCK] })
+  await clock.advance(60_000)
+  expect(after(await texts(band), 'account')).toBe('dev@example.com')
+
+  await $.prompt.context({ blocks: [{ name: 'userEmail', text: 'The address of the account is other@example.com.' }] })
+  await clock.advance(60_000)
+  expect(after(await texts(band), 'account')).toBe('other@example.com')
   await band.unmount()
 })
 

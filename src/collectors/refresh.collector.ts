@@ -2,6 +2,7 @@ import type { Timer } from 'claude-code'
 
 import type { InspectorState } from '../domain/models'
 import { changeRefresh, readState, type Engine } from '../state/repository'
+import { readIdentity } from './account.collector'
 import { refreshAccountUsage, refreshLiveUsage } from './account-usage.collector'
 import { syncAgents } from './agents.collector'
 import { inBackground, refreshGit, sampleSystem, sampleWifi } from './host.collector'
@@ -27,14 +28,14 @@ export function bandSnapshot(): BandSnapshot | undefined {
   return snapshot
 }
 
-// Reads every figure now (cost, rate limits, context, subagents, compaction point, Wi-Fi, CPU and memory, git), sets
+// Reads every figure now (account, cost, rate limits, context, subagents, compaction point, Wi-Fi, CPU and memory, git), sets
 // when the next cycle runs, then takes the snapshot the band draws until the next refresh.
 export async function refreshNow($: Engine): Promise<void> {
   const at = await $.clock.now()
   await changeRefresh($, () => ({ nextAt: at + REFRESH_EVERY_MS }))
   // The account's windows are read after the session's own figures, so the newer ones are the ones kept.
   const usage = refreshLiveUsage($).catch(() => undefined).then(() => refreshAccountUsage($))
-  const reads = [usage, syncAgents($), refreshPressure($, false), sampleWifi($), sampleSystem($, true), refreshGit($)]
+  const reads = [readIdentity($), usage, syncAgents($), refreshPressure($, false), sampleWifi($), sampleSystem($, true), refreshGit($)]
   await Promise.all(reads.map(work => work.catch(() => undefined)))
   snapshot = { state: await readState($), at }
   $.ui.invalidate('ui.render')
