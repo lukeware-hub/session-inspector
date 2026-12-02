@@ -1,6 +1,6 @@
 {
   "name": "session-inspector",
-  "version": "0.4.15",
+  "version": "0.4.16",
   "private": true,
   "description": "Native Developer Observability Dashboard for Claude Code.",
   "license": "MIT",
