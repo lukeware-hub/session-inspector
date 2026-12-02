@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-import { readIdentity, registerAccountCollector } from '../src/collectors/account.collector'
+import { registerAccountCollector } from '../src/collectors/account.collector'
 import { recountLines } from '../src/collectors/account-usage.collector'
 import { registerAgentsCollector } from '../src/collectors/agents.collector'
 import { recordContext, registerContextCollector } from '../src/collectors/context.collector'
@@ -21,9 +21,8 @@ export const register: Register = on => {
     await registerInspectorCommand($)
     await syncSession($)
     await recordContext($, (await $.session.usage()).context)
-    // Cost, rate limits, Wi-Fi, CPU and memory, and git, read together every minute.
+    // Account, cost, rate limits, Wi-Fi, CPU and memory, and git, read together every minute.
     startRefreshCycle($)
-    inBackground(readIdentity($))
     inBackground(recountLines($))
     return next(e)
   }).catch(($, e, next) => next(e))
