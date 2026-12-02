@@ -21,7 +21,7 @@ export const register: Register = on => {
     await registerInspectorCommand($)
     await syncSession($)
     await recordContext($, (await $.session.usage()).context)
-    // Cost, Wi-Fi, CPU and memory, and git, read together every ten seconds.
+    // Cost, rate limits, Wi-Fi, CPU and memory, and git, read together every minute.
     startRefreshCycle($)
     inBackground(readIdentity($))
     inBackground(recountLines($))

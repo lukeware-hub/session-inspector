@@ -4,6 +4,7 @@ import type { ContextReading } from '../domain/models'
 import { addContextReading } from '../domain/reducers'
 import { contextLevel, contextPercent, isAlertRise, levelLabel } from '../domain/thresholds'
 import { changeContext, changeUsage, logEvent, readContext, type Engine } from '../state/repository'
+import { usesAccountLimits } from './limits-source'
 
 export type ContextFigures = { tokens?: number; window: number; percent?: number }
 
@@ -36,8 +37,9 @@ export function registerContextCollector(on: On): void {
   on('session.measure', async ($, e, next) => {
     if (e.changed.includes('context')) await recordContext($, e.context)
     if (e.changed.includes('cost') || e.changed.includes('rateLimits')) {
-      // A cost-only change keeps the windows the last response reported.
-      const hasNewLimits = e.changed.includes('rateLimits')
+      // A cost-only change keeps the windows as they are, and so does a response once the account endpoint answered:
+      // its windows are newer.
+      const hasNewLimits = e.changed.includes('rateLimits') && !usesAccountLimits()
       await changeUsage($, current => ({
         ...current,
         costUsd: e.cost?.usd,

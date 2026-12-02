@@ -132,7 +132,7 @@ export function bandRows(state: InspectorState, now: number): GridRow[] {
 export function footerParts(state: InspectorState, now: number, columns: number): { left: Part[]; right: Part[] } {
   const seconds = secondsToRefresh(state.refresh.nextAt, now)
   const right: Part[] = [{ text: 'refresh ', dim: true }, seconds === undefined ? { text: '—', dim: true } : { text: `${seconds}s` }]
-  const room = Math.max(1, columns - 'refresh 10s'.length - 2 - 'account '.length)
+  const room = Math.max(1, columns - 'refresh 60s'.length - 2 - 'account '.length)
   const { email, kind } = state.account
   const kindText = kind ? ` · ${kind}` : ''
   const left: Part[] = [{ text: 'account ', dim: true }]

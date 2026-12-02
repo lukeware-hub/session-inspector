@@ -1,10 +1,31 @@
+import { ACCOUNT_USAGE_HEADERS, ACCOUNT_USAGE_URL, parseAccountUsage } from '../domain/account-usage'
 import { conversationLines } from '../domain/code-lines'
 import { changeUsage, type Engine } from '../state/repository'
 import { recordContext } from './context.collector'
+import { markAccountLimits, usesAccountLimits } from './limits-source'
 
-// The rate-limit windows come only from Claude Code's own figures (session.measure and session.usage); the
-// inspector makes no network request for them. Read on the refresh cycle.
+// The rate-limit windows come from the account usage endpoint /usage reads, on the refresh cycle. Until it answers
+// once (or off a subscription sign-in) they come from Claude Code's own figures (session.measure and session.usage).
 let isReadingLiveUsage = false
+let isReadingAccountUsage = false
+
+// Reads the account's rate-limit windows as /usage shows them. Only a subscription sign-in (a bearer token) has
+// them; an API key, a gateway or a refused request keeps the last windows.
+export async function refreshAccountUsage($: Engine): Promise<void> {
+  if (isReadingAccountUsage) return
+  isReadingAccountUsage = true
+  try {
+    const authorization = await $.session.authorize()
+    if (!authorization || authorization.kind !== 'bearer') return
+    const response = await $.http.fetch(ACCOUNT_USAGE_URL, { headers: ACCOUNT_USAGE_HEADERS, auth: authorization.handle })
+    const rateLimits = response.ok ? parseAccountUsage(response.text) : undefined
+    if (!rateLimits) return
+    markAccountLimits()
+    await changeUsage($, current => ({ ...current, rateLimits }))
+  } finally {
+    isReadingAccountUsage = false
+  }
+}
 
 // The session's cost, the account's rate-limit windows and the context fill as the engine holds them now. A
 // measurement comes only with a model response, so other mods' model calls would otherwise wait for the next one.
@@ -14,8 +35,9 @@ export async function refreshLiveUsage($: Engine): Promise<void> {
   try {
     const { cost, rateLimits, context } = await $.session.usage()
     await recordContext($, context)
-    // No windows reported keeps the last ones: a cleared session must not empty the account's limits.
-    const limits = rateLimits?.length ? rateLimits.map(limit => ({ kind: limit.kind, percentUsed: limit.percentUsed, resetsAt: limit.resetsAt })) : undefined
+    // No windows reported keeps the last ones: a cleared session must not empty the account's limits. Once the
+    // account endpoint answered, its windows stay.
+    const limits = !usesAccountLimits() && rateLimits?.length ? rateLimits.map(limit => ({ kind: limit.kind, percentUsed: limit.percentUsed, resetsAt: limit.resetsAt })) : undefined
     if (!cost && !limits) return
     await changeUsage($, current => {
       const isSameCost = !cost || (current.costUsd === cost.usd && current.hasUnknownPrice === cost.hasUnknownPrice)

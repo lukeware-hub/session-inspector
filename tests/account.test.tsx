@@ -40,15 +40,15 @@ test('refused by the privacy mods, the email comes from the context, which passe
   const blocks = [{ name: 'currentDate', text: 'Today is 2026-12-02.' }, EMAIL_BLOCK]
   const answer = await $.prompt.context({ blocks })
   expect(answer.blocks).toEqual(blocks)
-  await clock.advance(10_000)
+  await clock.advance(60_000)
   expect(after(await texts(band), 'account')).toBe('dev@example.com')
   await band.unmount()
 })
 
 test('on a narrow band the email is cut and the countdown stays', () => {
-  const state = { refresh: { nextAt: 10_000 }, account: { email: 'someone.with.a.long.name@example.com', kind: 'claude.ai' } } as unknown as InspectorState
+  const state = { refresh: { nextAt: 60_000 }, account: { email: 'someone.with.a.long.name@example.com', kind: 'claude.ai' } } as unknown as InspectorState
   const { left, right } = footerParts(state, 0, 40)
-  expect(right.map(part => part.text).join('')).toBe('refresh 10s')
-  expect(left.map(part => part.text).join('').length).toBeLessThanOrEqual(40 - 'refresh 10s'.length - 2)
+  expect(right.map(part => part.text).join('')).toBe('refresh 60s')
+  expect(left.map(part => part.text).join('').length).toBeLessThanOrEqual(40 - 'refresh 60s'.length - 2)
   expect(left.at(-1)?.text.endsWith('…')).toBe(true)
 })

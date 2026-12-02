@@ -11,25 +11,25 @@ async function texts(view: { findAll: (query: { type: 'Text' }) => Promise<{ tex
   return (await view.findAll({ type: 'Text' })).map(found => found.text)
 }
 
-test('the band shows Wi-Fi download and upload, read every ten seconds', async ($, on) => {
+test('the band shows Wi-Fi download and upload, read every minute', async ($, on) => {
   const bytes = { received: 0, sent: 0 }
   const { clock } = stubEngine(on, { id: SESSION_ID, host: wifiHost(bytes) })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await clock.settle()
 
-  // 6,250,000 bytes in 10 seconds is 625,000 bytes/s, or 5000 Kbps.
-  bytes.received = 6_250_000
-  bytes.sent = 625_000
-  await clock.advance(5000)
+  // 37,500,000 bytes in 60 seconds is 625,000 bytes/s, or 5000 Kbps.
+  bytes.received = 37_500_000
+  bytes.sent = 3_750_000
+  await clock.advance(30_000)
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   // Halfway through the cycle nothing is read yet.
   expect(await texts(band)).not.toContain('↓ 5000 Kbps')
-  await clock.advance(5000)
+  await clock.advance(30_000)
   expect(await texts(band)).toContain('↓ 5000 Kbps')
   expect(await texts(band)).toContain(' ↑ 500 Kbps')
 
-  bytes.received += 1_250_000
-  await clock.advance(10_000)
+  bytes.received += 7_500_000
+  await clock.advance(60_000)
   expect(await texts(band)).toContain('↓ 1000 Kbps')
   await band.unmount()
 

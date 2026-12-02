@@ -2,7 +2,7 @@
 
 Native Developer Observability Dashboard for Claude Code.
 
-Session Inspector is a Claude Code mod (a plugin of function hooks) that watches the current session and shows what is happening in it: how full the context window is, what the session costs, which tools ran and how long they took, which subagents worked, which files were touched, how many lines changed, and how much CPU and memory Claude Code uses. It draws with Claude Code's own interface elements, in the terminal and in the desktop app, with no web page, no server and no network access.
+Session Inspector is a Claude Code mod (a plugin of function hooks) that watches the current session and shows what is happening in it: how full the context window is, what the session costs, which tools ran and how long they took, which subagents worked, which files were touched, how many lines changed, and how much CPU and memory Claude Code uses. It draws with Claude Code's own interface elements, in the terminal and in the desktop app, with no web page and no server. Its only network request reads the account's rate-limit usage, as `/usage` does, once a minute.
 
 ## Features
 
@@ -25,7 +25,7 @@ Session Inspector is a Claude Code mod (a plugin of function hooks) that watches
   ```
 
   In the Claude desktop app the same figures are bordered cards in four columns that line up in every row. Every figure has a label, every percentage uses the same ten-cell scale, the header shows the effort of the last request, and the Session row counts the subagents working right now. As the band narrows, the optional figures (forecast, lines, speed, wifi) leave first, then whole columns from the right. A terminal without room for the table shows each row on one line instead, and below five rows of room the frame is dropped.
-- **Refresh countdown**: every 10 seconds the inspector reads every figure again (context, cost, rate limits, subagents, compaction point, Wi-Fi, CPU and memory, git) and the band draws that snapshot, so all its fields change together. The band's last line counts down to the next refresh (`refresh 10s` … `refresh 1s`) and starts over after it; between two refreshes only the countdown moves. CPU and Wi-Fi are rates between two readings, so they show from the second refresh on. The pane stays live.
+- **Refresh countdown**: every minute the inspector reads every figure again (context, cost, rate limits, subagents, compaction point, Wi-Fi, CPU and memory, git) and the band draws that snapshot, so all its fields change together. The band's last line counts down to the next refresh (`refresh 60s` … `refresh 1s`) and starts over after it; between two refreshes only the countdown moves. CPU and Wi-Fi are rates between two readings, so they show from the second refresh on. The pane stays live.
 - **Account**: the band's last line shows the email of the Claude Code account and how it signs in (`claude.ai`, `console`, ...). It comes from Claude Code itself (`$.session.identity()`, or the `userEmail` block Claude Code puts in the conversation's context, which the built-in privacy mods let a user-installed mod read); `—` until it is known. The line leaves when the band has no room for it.
 - **Inspector pane**: opened with `/inspector`, with eight sections you switch with the buttons or the keys 1 to 8:
   - **Overview**: status, model, context usage and window, tokens used, turns, tool calls, subagents, cost, lines changed, speed, CPU and memory, duration, last activity and event count.
@@ -36,7 +36,7 @@ Session Inspector is a Claude Code mod (a plugin of function hooks) that watches
   - **Agents**: every subagent the session started, with type, status, task, turns, tool calls, duration, model and tools used.
   - **Files**: lines added and removed since the session began, and the files tools read or edited.
   - **System**: CPU and memory of the Claude Code process tree, model speed in tokens per second, and the computer's Wi-Fi download and upload.
-- **Wi-Fi traffic**: the band's System row shows how many Kbps (kilobits per second, 1 Kbps = 1000 bits/s) the computer's Wi-Fi receives and sends, read every 10 seconds; it says `off` when no Wi-Fi adapter is up.
+- **Wi-Fi traffic**: the band's System row shows how many Kbps (kilobits per second, 1 Kbps = 1000 bits/s) the computer's Wi-Fi receives and sends, read every minute; it says `off` when no Wi-Fi adapter is up.
 - **Agent list colors**: each row of the agent list under the prompt gets a mark of its own color, filled while the agent works and hollow once it stops, so several subagents are told apart at a glance.
 - **Context alerts**: a notification when context usage rises into High (85% or more) or Critical (95% or more).
 - **Context forecast**: the band says how many turns are left before auto-compaction (or a full window) at the pace of the last turns, in amber from three turns and in red on the last one.

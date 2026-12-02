@@ -42,7 +42,7 @@ describe('subagents running now', () => {
 
 // The band shows the next refresh's reading.
 const bandLines = async ($: Engine, clock: MockClock) => {
-  await clock.advance(10_000)
+  await clock.advance(60_000)
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const lines = (await band.findAll({ type: 'Text' })).map(found => found.text)
   await band.unmount()

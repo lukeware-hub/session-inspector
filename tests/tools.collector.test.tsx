@@ -30,7 +30,7 @@ test('tool calls are counted by name and passed on unchanged', async ($, on) => 
   await pane.unmount()
 
   // The band shows the count at the next refresh.
-  await clock.advance(10_000)
+  await clock.advance(60_000)
   const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
   const lines = (await band.findAll({ type: 'Text' })).map(found => found.text)
   expect(lines[lines.findIndex(text => text.trim() === 'tools') + 1]).toBe('3')
