@@ -2,6 +2,12 @@
 
 All notable changes to this project are written here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.4.16] - 2026-12-02
+
+### Fixed
+
+- The band's footer follows a switch to another account: each refresh reads the account again, so the new email shows within a minute. A new address in the conversation's context replaces the old one, and a new sign-in kind with no address clears the old address instead of showing the wrong account.
+
 ## [0.4.15] - 2026-12-02
 
 ### Changed
