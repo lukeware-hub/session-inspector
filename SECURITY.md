@@ -5,7 +5,7 @@
 Session Inspector only observes the Claude Code session it runs in.
 
 - It never changes a prompt, a model answer, a tool call, a command or a permission, never blocks a tool and never approves a permission. Every hook passes its event on unchanged, and a failure inside the mod is caught so the session goes on as if the mod were not there.
-- It keeps only tool names, agent ids and types, the first 60 characters of a subagent's short task description, counts, times, token figures, Claude Code's cost estimate and rate-limit figures, the paths of the files tools read or edited, an estimate of each tool result's size, and for the last 20 calls a short fingerprint of their arguments (a hash, used only to notice the same call repeating).
+- It keeps only tool names, agent ids and types, the first 60 characters of a subagent's short task description, counts, times, token figures, Claude Code's cost estimate and rate-limit figures, the paths of the files tools read or edited, an estimate of each tool result's size, the email address and login kind of the Claude Code account (from `$.session.identity()` or the `userEmail` context block, shown in the band's last line), and for the last 20 calls a short fingerprint of their arguments (a hash, used only to notice the same call repeating).
 - It never keeps other tool arguments, file contents, tool results, prompts, model answers or credentials. The fingerprint cannot be turned back into the arguments.
 - It keeps everything in Claude Code's session state, in memory. It writes nothing to disk and nothing outlives the session.
 - It makes no network request and reads no file.
@@ -17,9 +17,9 @@ The mod runs these read-only commands on your machine, with Claude Code's `$.pro
 | Command | Why | When |
 | --- | --- | --- |
 | `git rev-parse HEAD` | Remembers the commit the session started on. | Once per session, in a git repository. |
-| `git diff --numstat <that commit>` | Counts lines added and removed since then. | After each turn and when `/inspector` opens. |
-| `powershell.exe ... Get-CimInstance Win32_Process` (Windows) or `ps -A -o pid=,ppid=,rss=,time=,comm=` (macOS, Linux) | Measures CPU and memory of the Claude Code process tree. | At most once every 10 seconds, at turn start and end and when `/inspector` opens. |
-| `powershell.exe ... NetworkInterface GetIPStatistics` (Windows and WSL), `cat /sys/class/net/<adapter>/statistics/rx_bytes` and `tx_bytes` (Linux), or `networksetup -listallhardwareports` and `netstat -ibn -I <adapter>` (macOS) | Reads the bytes the Wi-Fi adapter received and sent, to show its traffic in Kbps. | Every 5 seconds while the session is open. |
+| `git diff --numstat <that commit>` | Counts lines added and removed since then. | Every 10 seconds, after each turn and when `/inspector` opens. |
+| `powershell.exe ... Get-CimInstance Win32_Process` (Windows) or `ps -A -o pid=,ppid=,rss=,time=,comm=` (macOS, Linux) | Measures CPU and memory of the Claude Code process tree. | Every 10 seconds, and at most once every 10 seconds at turn start and end and when `/inspector` opens. |
+| `powershell.exe ... NetworkInterface GetIPStatistics` (Windows and WSL), `cat /sys/class/net/<adapter>/statistics/rx_bytes` and `tx_bytes` (Linux), or `networksetup -listallhardwareports` and `netstat -ibn -I <adapter>` (macOS) | Reads the bytes the Wi-Fi adapter received and sent, to show its traffic in Kbps. | Every 10 seconds while the session is open. |
 
 Only figures are kept from their output: line counts, the memory and CPU time of the Claude Code processes, and the Wi-Fi byte counters. The rest of the process list is discarded at once.
 

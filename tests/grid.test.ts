@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { EMPTY_ACTIVITY, EMPTY_GIT, EMPTY_LOOP, EMPTY_PRESSURE, EMPTY_SESSION, EMPTY_SPEED, EMPTY_STATS, EMPTY_SYSTEM, EMPTY_WIFI, type InspectorState } from '../src/domain/models'
+import { EMPTY_ACCOUNT, EMPTY_ACTIVITY, EMPTY_GIT, EMPTY_LOOP, EMPTY_PRESSURE, EMPTY_REFRESH, EMPTY_SESSION, EMPTY_SPEED, EMPTY_STATS, EMPTY_SYSTEM, EMPTY_WIFI, type InspectorState } from '../src/domain/models'
 import { BAND_LABEL_WIDTH, bandRows } from '../src/ui/above-prompt'
 import { MIN_GAP, layoutGrid, meterText, type GridRow } from '../src/ui/components'
 
@@ -25,6 +25,8 @@ const STATE: InspectorState = {
   pressure: EMPTY_PRESSURE,
   results: [],
   loop: EMPTY_LOOP,
+  refresh: EMPTY_REFRESH,
+  account: EMPTY_ACCOUNT,
   tab: 'overview',
 }
 

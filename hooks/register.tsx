@@ -1,9 +1,11 @@
 import type { Register } from 'claude-code'
 
-import { recountLines, startLiveUsagePoller } from '../src/collectors/account-usage.collector'
+import { readIdentity, registerAccountCollector } from '../src/collectors/account.collector'
+import { recountLines } from '../src/collectors/account-usage.collector'
 import { registerAgentsCollector } from '../src/collectors/agents.collector'
 import { recordContext, registerContextCollector } from '../src/collectors/context.collector'
-import { inBackground, sampleSystem, startWifiSampler } from '../src/collectors/host.collector'
+import { inBackground } from '../src/collectors/host.collector'
+import { startRefreshCycle } from '../src/collectors/refresh.collector'
 import { registerSessionCollector, syncSession } from '../src/collectors/session.collector'
 import { registerSpeedCollector } from '../src/collectors/speed.collector'
 import { registerToolsCollector } from '../src/collectors/tools.collector'
@@ -19,9 +21,9 @@ export const register: Register = on => {
     await registerInspectorCommand($)
     await syncSession($)
     await recordContext($, (await $.session.usage()).context)
-    inBackground(sampleSystem($))
-    startWifiSampler($)
-    startLiveUsagePoller($)
+    // Cost, Wi-Fi, CPU and memory, and git, read together every ten seconds.
+    startRefreshCycle($)
+    inBackground(readIdentity($))
     inBackground(recountLines($))
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -31,6 +33,7 @@ export const register: Register = on => {
   registerToolsCollector(on)
   registerAgentsCollector(on)
   registerSpeedCollector(on)
+  registerAccountCollector(on)
   registerInspectorCommandHandler(on)
   registerAbovePrompt(on)
   registerAgentRow(on)

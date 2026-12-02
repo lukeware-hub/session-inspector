@@ -1,4 +1,4 @@
-import { describe, expect, test, type Engine } from 'claude-code/testing'
+import { describe, expect, test, type Engine, type MockClock } from 'claude-code/testing'
 
 import { activeAgents, spawnAgent, syncAgentStatuses } from '../src/domain/reducers'
 import { subagentsSegment } from '../src/ui/above-prompt'
@@ -40,7 +40,9 @@ describe('subagents running now', () => {
   })
 })
 
-const bandLines = async ($: Engine) => {
+// The band shows the next refresh's reading.
+const bandLines = async ($: Engine, clock: MockClock) => {
+  await clock.advance(10_000)
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const lines = (await band.findAll({ type: 'Text' })).map(found => found.text)
   await band.unmount()
@@ -48,21 +50,21 @@ const bandLines = async ($: Engine) => {
 }
 
 test('the band counts a subagent while it runs and stops when it finishes', async ($, on) => {
-  stubEngine(on)
+  const { clock } = stubEngine(on)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  expect(await bandLines($)).toBe('0 running')
+  expect(await bandLines($, clock)).toBe('0 running')
   await $.agent.spawn(SPAWN)
-  expect(await bandLines($)).toBe('1 running of 1')
+  expect(await bandLines($, clock)).toBe('1 running of 1')
   await $.turn.complete({ answer: '', durationMs: 5000, isAborted: false, turnId: 't9', reason: 'answer', agentId: 'agent-1' })
-  expect(await bandLines($)).toBe('0 running of 1')
+  expect(await bandLines($, clock)).toBe('0 running of 1')
 })
 
 test('an agent the engine stopped stops counting after the next turn', async ($, on) => {
   const session = { id: 'session-test-1', liveAgents: [{ id: 'agent-1', status: 'running' }] }
-  stubEngine(on, session)
+  const { clock } = stubEngine(on, session)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.agent.spawn(SPAWN)
   session.liveAgents = [{ id: 'agent-1', status: 'killed' }]
   await $.turn.start({ text: 'go', turnId: 't1' })
-  expect(await bandLines($)).toBe('0 running of 1')
+  expect(await bandLines($, clock)).toBe('0 running of 1')
 })

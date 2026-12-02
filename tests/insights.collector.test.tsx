@@ -51,14 +51,17 @@ test('large results are listed with their file and counted per tool', async ($, 
 
 test('turns left come from the context at the end of each turn', async ($, on) => {
   const session = { id: 'session-test-1', tokens: 100_000, breakdown: { autoCompactThreshold: 180_000, isAutoCompactEnabled: true } }
-  stubEngine(on, session)
+  const { clock } = stubEngine(on, session)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   for (const id of ['t1', 't2', 't3']) {
     await $.turn.start({ text: 'go', turnId: id })
     await $.turn.complete(complete(id))
     session.tokens += 20_000
   }
+  // The engine's current figure, as the refresh reads it, matches the last measurement.
+  session.tokens = 140_000
   await $.session.measure({ context: { tokens: 140_000, window: 200_000 }, rateLimits: [], changed: ['context'] })
+  await clock.advance(10_000)
 
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await band.find({ type: 'Text', text: /^≈2 turns to compaction$/ })).toBeTruthy()

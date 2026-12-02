@@ -23,6 +23,7 @@ Session Inspector is an Operate surface drawn in a terminal: the person is in a 
 
 - **The band** is one rounded frame (`borderStyle: round`, dim border). Its first row holds the title on the left and the model, the effort and the session status on the right; then one row per line of figures, laid out as a grid whose gaps share the band's width so the widest last figure ends on the right edge, under the status, each led by a label in a fixed 9-column label column (`Context`, `Session`, `System`, and `Limits` when the account reports rate limits).
 - Every figure carries its own dim label before its value (`used`, `tokens`, `level`, `time`, `subagents`, `turns`, `tools`, `cost`, `CPU`, `RAM`, `speed`, `5h`).
+- **The footer** is the band's last line, inside the frame, under the rows: `account` and the email (with ` · ` and the login kind dim) on the left, `refresh` and the seconds to the next refresh (10 down to 1) on the right. The band draws the snapshot of the last refresh, so every field changes at the same moment and only the countdown moves in between. The email is cut first on a narrow band; the countdown always stays. It shows only when a line is left under the rows; the desktop's cards always have it.
 - When the band has fewer than five rows of room, the frame is dropped and the rows stay.
 - **Meters** are one scale for every percentage: ten full-height cells of `█` (filled) and `░` (empty), colored by level. They are the only graphic in the band.
 - **Status glyphs**: `●` running, `○` idle, `■` ended. No other glyph stands in for an icon.

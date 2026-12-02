@@ -2,6 +2,17 @@
 
 All notable changes to this project are written here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The band's last line counts down to the next refresh (`refresh 10s` … `refresh 1s`) and starts over after it.
+- The band's last line shows the Claude Code account's email and how it signs in (`claude.ai`, `console`, ...), read from Claude Code itself. It shows `—` until the email is known, and the line leaves when the band has no room for it.
+
+### Changed
+
+- Every 10 seconds the inspector reads every figure again (context, cost, rate limits, subagents, compaction point, Wi-Fi, CPU and memory, git) and the band draws that snapshot: all its fields change together, and between two refreshes only the countdown moves. Wi-Fi was read every 5 seconds; CPU, memory and git were read only around turns; the band used to change at each event. The pane still changes at once.
+
 ## [0.4.12] - 2026-11-27
 
 ### Changed
