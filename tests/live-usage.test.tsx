@@ -36,7 +36,7 @@ test('the band counts the lines each edit changed, and a failed edit adds none',
   fails = true
   await $.tool.call({ tool: 'Edit', file_path: '/a.ts', old_string: 'x', new_string: 'y' })
   // The band shows the count at the next refresh.
-  await clock.advance(10_000)
+  await clock.advance(60_000)
   expect(after(await texts(band), 'session code')).toBe('+4')
   expect(await texts(band)).toContain(' −1')
   await band.unmount()
@@ -46,7 +46,7 @@ test('the band counts the lines each edit changed, and a failed edit adds none',
   await pane.unmount()
 })
 
-test('the cost follows the session total every ten seconds, mods’ model calls included', async ($, on) => {
+test('the cost follows the session total every minute, mods’ model calls included', async ($, on) => {
   const session = { id: SESSION_ID, costUsd: 5.09 }
   const { clock } = stubEngine(on, session)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -55,7 +55,7 @@ test('the cost follows the session total every ten seconds, mods’ model calls 
   const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(after(await texts(band), 'cost')).toBe('$5.09')
   session.costUsd = 5.12
-  await clock.advance(9_999)
+  await clock.advance(59_999)
   expect(after(await texts(band), 'cost')).toBe('$5.09')
   await clock.advance(1)
   expect(after(await texts(band), 'cost')).toBe('$5.12')
@@ -75,7 +75,7 @@ test('a response reads the cost at once, and the band shows it at the next refre
   await $.turn.complete({ answer: 'ok', durationMs: 10, isAborted: false, turnId: 't1', reason: 'answer', usage: USAGE })
   await clock.settle()
   expect(after(await texts(band), 'cost')).toBe('$1.00')
-  await clock.advance(10_000)
+  await clock.advance(60_000)
   expect(after(await texts(band), 'cost')).toBe('$2.00')
   await band.unmount()
 })

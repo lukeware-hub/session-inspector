@@ -20,7 +20,7 @@ test('the framed band shows title, model, status and the three rows', async ($, 
     changed: ['context', 'cost', 'rateLimits'],
   })
   // The band shows what the next refresh reads.
-  await clock.advance(10_000)
+  await clock.advance(60_000)
   for (const surface of ['terminal', 'desktop'] as const) {
     const band = await $.ui.mount({ ...BAND, surface })
     const lines = (await band.findAll({ type: 'Text' })).map(found => found.text)
@@ -57,8 +57,8 @@ test('the effort of the last main request is shown beside the model', async ($, 
 })
 
 test('CPU uses the same ten-cell scale as the context', async ($, on) => {
-  // CPU time grows 5 s between two samples 10 s apart: half a core.
-  const cpuTimes = ['00:00:02', '00:00:07']
+  // CPU time grows 30 s between two samples 60 s apart: half a core.
+  const cpuTimes = ['00:00:02', '00:00:32']
   let sample = 0
   const { clock } = stubEngine(on, {
     id: 'session-test-1',
@@ -66,7 +66,7 @@ test('CPU uses the same ten-cell scale as the context', async ($, on) => {
     host: { '/bin/sh': argv => (argv[2]?.includes('ps -A') ? `50\n10 1 524288 ${cpuTimes[Math.min(sample++, 1)]} claude\n50 10 100 00:00:00 sh\n` : '') },
   })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  await clock.advance(10_000)
+  await clock.advance(60_000)
   await $.turn.start({ text: 'go', turnId: 't1' })
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const lines = (await band.findAll({ type: 'Text' })).map(found => found.text)
@@ -188,14 +188,14 @@ test('desktop cards: a plain (not dimmed) border, and fewer columns when four wo
 test('the limits show when each window renews and the time left', async ($, on) => {
   const { clock } = stubEngine(on)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  // The band draws the reading taken at the next refresh, 10 seconds from the start.
-  const resetsAt = new Date(STARTED_AT + 10_000 + 130 * 60_000).toISOString()
+  // The band draws the reading taken at the next refresh, 60 seconds from the start.
+  const resetsAt = new Date(STARTED_AT + 60_000 + 130 * 60_000).toISOString()
   await $.session.measure({
     context: { tokens: 20_000, window: 200_000 },
     rateLimits: [{ kind: 'five_hour', percentUsed: 62, resetsAt }],
     changed: ['context', 'rateLimits'],
   })
-  await clock.advance(10_000)
+  await clock.advance(60_000)
   for (const surface of ['terminal', 'desktop'] as const) {
     const band = await $.ui.mount({ ...BAND, surface })
     const texts = (await band.findAll({ type: 'Text' })).map(found => found.text)

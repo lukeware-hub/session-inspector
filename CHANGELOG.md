@@ -2,6 +2,13 @@
 
 All notable changes to this project are written here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The rate-limit windows (5h, 7d, ...) match `/usage` again: each refresh reads the account usage from `https://api.anthropic.com/api/oauth/usage`, so usage from other sessions and devices shows without waiting for a response in this session. A response's own figures no longer replace them. Off a subscription sign-in the responses' figures stay, and no request is made.
+- The whole band refreshes once a minute instead of every 10 seconds, so the account usage is asked at most once a minute. The countdown runs from `refresh 60s` down to `refresh 1s`.
+
 ## [0.4.14] - 2026-12-02
 
 ### Added

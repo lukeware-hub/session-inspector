@@ -39,7 +39,7 @@ Every hook returns what `next(e)` returns and is registered with `.catch(($, e, 
 
 The insights collector (`src/collectors/insights.collector.ts`) adds what helps a developer act: the context size at the end of each main turn and the auto-compaction threshold (from a local `/context` estimate), the largest tool results, and the loop detector. Its rules are pure functions in `src/domain/insights.ts`.
 
-The host collector (`src/collectors/host.collector.ts`) runs read-only local commands through `$.process.run`: `git` for line counts, the process list for CPU and memory, and the Wi-Fi byte counters. The refresh collector (`src/collectors/refresh.collector.ts`) runs every read (context, cost and rate limits from `$.session.usage()`, subagents, compaction point, Wi-Fi, CPU and memory, git) together on one 10-second `$.clock.every` timer started at `session.start`, stores when the next cycle runs, then keeps a snapshot of the whole state that the band draws until the next refresh. It calls `$.ui.invalidate('ui.render')` each second so the countdown moves; the pane reads the live state (see [SECURITY.md](../SECURITY.md)). It runs beside the event, never awaited by it, and its failures are dropped. The parsing is pure and lives in `src/domain/host.ts` and `src/domain/wifi.ts`.
+The host collector (`src/collectors/host.collector.ts`) runs read-only local commands through `$.process.run`: `git` for line counts, the process list for CPU and memory, and the Wi-Fi byte counters. The refresh collector (`src/collectors/refresh.collector.ts`) runs every read (context, cost and rate limits from `$.session.usage()`, then the account's rate limits from `https://api.anthropic.com/api/oauth/usage` through `$.http.fetch` with a subscription sign-in, which win over the responses' figures once they answer, subagents, compaction point, Wi-Fi, CPU and memory, git) together on one 60-second `$.clock.every` timer started at `session.start`, stores when the next cycle runs, then keeps a snapshot of the whole state that the band draws until the next refresh. It calls `$.ui.invalidate('ui.render')` each second so the countdown moves; the pane reads the live state (see [SECURITY.md](../SECURITY.md)). It runs beside the event, never awaited by it, and its failures are dropped. The parsing is pure and lives in `src/domain/host.ts` and `src/domain/wifi.ts`.
 
 ## State
 
@@ -72,7 +72,7 @@ The state lives in Claude Code's session state (`$.state`), declared in the cont
 ## Limitations of 0.1.0
 
 - A subagent's duration is known only once its turn completes.
-- CPU and memory are sampled on the 10-second refresh cycle, and also around turns and `/inspector` at most once every 10 seconds.
+- CPU and memory are sampled on the one-minute refresh cycle, and also around turns and `/inspector` at most once every 10 seconds.
 - The account collector (`src/collectors/account.collector.ts`) reads `$.session.identity()` at `session.start`. The built-in privacy mods refuse that to a mod installed for the user, so it also observes `prompt.context` and takes only the address from the `userEmail` block, returning the blocks unchanged.
 - Lines changed count tracked files; new files git does not track yet are not counted.
 - A pane opened in the fullscreen layout docks beside the transcript; only the footer band is always above the prompt.

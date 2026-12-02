@@ -20,6 +20,8 @@ test('a repeated call raises a loop alert in a toast, the band and the activity'
     await clock.advance(20_000)
   }
   expect(toasts).toEqual(['Possible loop: Edit src/a.ts repeated 4× in 1 min'])
+  // The band draws the alert at the next refresh, two minutes from the start.
+  await clock.advance(40_000)
 
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const bandLines = (await band.findAll({ type: 'Text' })).map(found => found.text)
@@ -61,7 +63,7 @@ test('turns left come from the context at the end of each turn', async ($, on) =
   // The engine's current figure, as the refresh reads it, matches the last measurement.
   session.tokens = 140_000
   await $.session.measure({ context: { tokens: 140_000, window: 200_000 }, rateLimits: [], changed: ['context'] })
-  await clock.advance(10_000)
+  await clock.advance(60_000)
 
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await band.find({ type: 'Text', text: /^≈2 turns to compaction$/ })).toBeTruthy()
