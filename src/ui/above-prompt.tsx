@@ -1,9 +1,9 @@
 import type { On } from 'claude-code'
 
 import { bandSnapshot, secondsToRefresh } from '../collectors/refresh.collector'
-import { currentLimit, fit, formatBytes, formatDuration, formatRate, formatTokens, formatUsd, limitLabel } from '../domain/formatters'
+import { currentLimit, fit, formatBytes, formatDuration, formatRate, formatReset, formatTokens, formatUsd, limitLabel } from '../domain/formatters'
 import { activeLoopAlert } from '../domain/insights'
-import type { InspectorState, WifiRecord } from '../domain/models'
+import type { InspectorState, RateLimitRecord, WifiRecord } from '../domain/models'
 import { activeAgents, sessionDurationMs } from '../domain/reducers'
 import { contextLevel, levelLabel } from '../domain/thresholds'
 import { readState } from '../state/repository'
@@ -96,12 +96,18 @@ function systemRow({ system, speed, wifi }: InspectorState): GridRow {
   }
 }
 
+// A window's meter, then when it renews and the time left once the reading carries a reset time: "62% · today 14:30 (in 2h 10m)".
+function limitText(limit: RateLimitRecord, now: number): string {
+  const reset = formatReset(limit.resetsAt, now)
+  return reset ? `${meterText(limit.percentUsed)} · ${reset}` : meterText(limit.percentUsed)
+}
+
 // The last row: any rate-limit windows the account reports, then turns and tools.
 function limitsRow({ usage, stats }: InspectorState, now: number): GridRow {
   return {
     label: 'Limits',
     cells: [
-      ...usage.rateLimits.map(stored => currentLimit(stored, now)).map(limit => ({ label: limitLabel(limit.kind), text: meterText(limit.percentUsed), color: loadColor(limit.percentUsed) })),
+      ...usage.rateLimits.map(stored => currentLimit(stored, now)).map(limit => ({ label: limitLabel(limit.kind), text: limitText(limit, now), color: loadColor(limit.percentUsed) })),
       { label: 'turns', text: String(stats.totalTurns) },
       { label: 'tools', text: String(stats.totalToolCalls) },
     ],

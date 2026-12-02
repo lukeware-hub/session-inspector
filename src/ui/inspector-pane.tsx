@@ -7,6 +7,7 @@ import {
   formatDuration,
   formatPercent,
   formatRate,
+  formatReset,
   formatTokens,
   formatUsd,
   limitLabel,
@@ -152,7 +153,7 @@ function sessions({ ui, state, now, columns }: View) {
         field(
           ui,
           `Limit ${limitLabel(limit.kind)}`,
-          `${meter(limit.percentUsed)} ${Math.round(limit.percentUsed)}%${limit.resetsAt ? `, resets ${formatClock(Date.parse(limit.resetsAt))}` : ''}`,
+          `${meter(limit.percentUsed)} ${Math.round(limit.percentUsed)}%${limit.resetsAt ? `, resets ${formatReset(limit.resetsAt, now)}` : ''}`,
           columns,
           loadColor(limit.percentUsed),
         ),

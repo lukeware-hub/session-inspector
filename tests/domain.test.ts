@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { bar, fit, formatDuration, formatPercent, formatTokens, sparkline } from '../src/domain/formatters'
+import { bar, fit, formatDuration, formatPercent, formatRemaining, formatReset, formatResetAt, formatTokens, sparkline } from '../src/domain/formatters'
 import { contextLevel, contextPercent, isAlertRise } from '../src/domain/thresholds'
 import { parseTab } from '../src/commands/inspector.command'
 import { loadColor } from '../src/ui/components'
@@ -71,6 +71,32 @@ describe('formatting', () => {
     expect(sparkline([0, 50, 100])).toBe('▁▅█')
     expect(fit('abcdef', 4)).toBe('abc…')
     expect(fit('abc', 4)).toBe('abc')
+  })
+})
+
+describe('rate-limit renewal', () => {
+  const now = new Date(2026, 11, 2, 12, 20).getTime()
+  const at = (day: number, hours: number, minutes: number) => new Date(2026, 11, day, hours, minutes).toISOString()
+
+  test('time left keeps two units at most and rounds up to the minute', () => {
+    expect(formatRemaining(45 * 60_000)).toBe('45m')
+    expect(formatRemaining(30_000)).toBe('1m')
+    expect(formatRemaining(130 * 60_000)).toBe('2h 10m')
+    expect(formatRemaining((3 * 24 + 4) * 3_600_000)).toBe('3d 4h')
+    expect(formatRemaining(-5_000)).toBe('0m')
+  })
+
+  test('the renewal names today and tomorrow, and a later day by weekday and date', () => {
+    expect(formatResetAt(at(2, 14, 30), now)).toBe('today 14:30')
+    expect(formatResetAt(at(3, 9, 0), now)).toBe('tomorrow 09:00')
+    expect(formatResetAt(at(10, 9, 0), now)).toBe('Thu 10 Dec 09:00')
+    expect(formatResetAt(undefined, now)).toBeUndefined()
+    expect(formatResetAt('not a date', now)).toBeUndefined()
+  })
+
+  test('the full text joins the renewal and the time left', () => {
+    expect(formatReset(at(2, 14, 30), now)).toBe('today 14:30 (in 2h 10m)')
+    expect(formatReset(undefined, now)).toBeUndefined()
   })
 })
 
