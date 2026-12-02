@@ -1,4 +1,5 @@
 import type {
+  AccountRecord,
   ActivityLog,
   AgentRecord,
   ContextReading,
@@ -7,6 +8,7 @@ import type {
   InspectorTab,
   LoopRecord,
   PressureRecord,
+  RefreshRecord,
   ResultRecord,
   SessionMetrics,
   SessionRecord,
@@ -18,6 +20,7 @@ import type {
 } from '../../types'
 
 export type {
+  AccountRecord,
   ActivityLog,
   AgentRecord,
   CallSignature,
@@ -32,6 +35,7 @@ export type {
   LoopRecord,
   PressureRecord,
   RateLimitRecord,
+  RefreshRecord,
   ResultRecord,
   SessionMetrics,
   SessionRecord,
@@ -60,6 +64,8 @@ export type InspectorState = {
   pressure: PressureRecord
   results: ResultRecord[]
   loop: LoopRecord
+  refresh: RefreshRecord
+  account: AccountRecord
   tab: InspectorTab
 }
 
@@ -90,6 +96,8 @@ export const EMPTY_SYSTEM: SystemRecord = { cpuHistory: [] }
 export const EMPTY_WIFI: WifiRecord = {}
 export const EMPTY_PRESSURE: PressureRecord = { turnTokens: [] }
 export const EMPTY_LOOP: LoopRecord = { recent: [], alerts: [] }
+export const EMPTY_REFRESH: RefreshRecord = {}
+export const EMPTY_ACCOUNT: AccountRecord = {}
 
 export const TABS: readonly InspectorTab[] = [
   'overview',

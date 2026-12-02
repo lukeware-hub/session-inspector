@@ -10,15 +10,16 @@ import {
 import { addResultTokens } from '../domain/reducers'
 import { changeLoop, changePressure, changeResults, changeTools, logEvent, type Engine } from '../state/repository'
 
-// After a main turn: the context size it ended on, and where auto-compaction runs (a local estimate, no request).
-export async function refreshPressure($: Engine): Promise<void> {
+// Where auto-compaction runs (a local estimate, no request), and after a main turn (`isTurnEnd`) the context size it
+// ended on. The refresh cycle reads only the first: a refresh is not a turn, so it adds nothing to the turn history.
+export async function refreshPressure($: Engine, isTurnEnd = true): Promise<void> {
   const { context } = await $.session.usage({ breakdown: 'summary' })
   const threshold = context.breakdown?.autoCompactThreshold
   const isAutoCompact = context.breakdown?.isAutoCompactEnabled
   const tokens = context.tokens
   await changePressure($, pressure => {
     const next = { ...pressure, threshold, isAutoCompact }
-    return tokens === undefined ? next : addTurnTokens(next, tokens)
+    return tokens === undefined || !isTurnEnd ? next : addTurnTokens(next, tokens)
   })
 }
 

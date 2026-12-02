@@ -1,6 +1,7 @@
 import type { On } from 'claude-code'
 
-import { currentLimit, formatBytes, formatDuration, formatRate, formatTokens, formatUsd, limitLabel } from '../domain/formatters'
+import { bandSnapshot, secondsToRefresh } from '../collectors/refresh.collector'
+import { currentLimit, fit, formatBytes, formatDuration, formatRate, formatTokens, formatUsd, limitLabel } from '../domain/formatters'
 import { activeLoopAlert } from '../domain/insights'
 import type { InspectorState, WifiRecord } from '../domain/models'
 import { activeAgents, sessionDurationMs } from '../domain/reducers'
@@ -18,6 +19,7 @@ import {
   loadColor,
   meterText,
   type GridRow,
+  type Part,
   type Segment,
   type Ui,
 } from './components'
@@ -119,6 +121,21 @@ export function bandRows(state: InspectorState, now: number): GridRow[] {
   )
 }
 
+// The footer's two ends: the account on the left, the countdown to the next refresh on the right. The email is cut
+// first when the band is narrow; the countdown always shows.
+export function footerParts(state: InspectorState, now: number, columns: number): { left: Part[]; right: Part[] } {
+  const seconds = secondsToRefresh(state.refresh.nextAt, now)
+  const right: Part[] = [{ text: 'refresh ', dim: true }, seconds === undefined ? { text: '—', dim: true } : { text: `${seconds}s` }]
+  const room = Math.max(1, columns - 'refresh 10s'.length - 2 - 'account '.length)
+  const { email, kind } = state.account
+  const kindText = kind ? ` · ${kind}` : ''
+  const left: Part[] = [{ text: 'account ', dim: true }]
+  if (!email) left.push({ text: kind ? kind : '—', dim: true })
+  else if (email.length + kindText.length <= room) left.push({ text: email }, ...(kindText ? [{ text: kindText, dim: true }] : []))
+  else left.push({ text: fit(email, room) })
+  return { left, right }
+}
+
 export const BAND_MAX_ROWS = 4
 
 // Rows the band shows: the frame and title need five rows of room; below that, bare rows.
@@ -127,12 +144,30 @@ export function bandLayout(maxRows: number): { isFramed: boolean; rows: number }
   return { isFramed: false, rows: Math.max(1, Math.min(BAND_MAX_ROWS, maxRows)) }
 }
 
+function footer(ui: Ui, { left, right }: { left: Part[]; right: Part[] }, isWrapping: boolean) {
+  const { Box, Text } = ui
+  const parts = (list: Part[]) => list.map(part => (
+    <Text color={part.color} bold={part.bold} dimColor={part.dim}>
+      {part.text}
+    </Text>
+  ))
+  return (
+    <Box flexDirection="row" justifyContent="space-between" flexWrap={isWrapping ? 'wrap' : undefined}>
+      <Box flexDirection="row">{parts(left)}</Box>
+      <Box flexDirection="row">{parts(right)}</Box>
+    </Box>
+  )
+}
+
 export function registerAbovePrompt(on: On): void {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
     const ui: Ui = $.ui.resolve(e)
     const { Box, Text } = ui
-    const [state, now] = await Promise.all([readState($), $.clock.now()])
+    // Every field is drawn from the last refresh's snapshot, so all change together; only the countdown reads the clock.
+    const shown = bandSnapshot()
+    const [state, clockNow] = await Promise.all([shown ? shown.state : readState($), $.clock.now()])
+    const now = shown ? shown.at : clockNow
     const isDesktop = e.surface === 'desktop'
     const allRows = bandRows(state, now)
     // The desktop always draws cards (the band scrolls past its height). The terminal draws one table with shared lines,
@@ -142,6 +177,8 @@ export function registerAbovePrompt(on: On): void {
     const layout = isCards ? { isFramed: isDesktop ? e.props.maxRows >= 5 : true, rows: allRows.length } : bandLayout(e.props.maxRows)
     const columns = e.props.bodyColumns - (layout.isFramed ? 4 : 0)
     const rows = allRows.slice(0, layout.rows)
+    // The footer takes the line left under the rows: the desktop's cards scroll, so it always has one.
+    const hasFooter = layout.isFramed && (isDesktop || (isTable ? tableFits(e.props.maxRows - 1, allRows.length) : e.props.maxRows - 3 - rows.length >= 1))
     const lines = isDesktop
       ? cardRows(ui, rows, columns, BAND_LABEL_WIDTH)
       : (isTable ? tableLines(rows, columns, BAND_LABEL_WIDTH) : layoutGrid(rows, columns, BAND_LABEL_WIDTH)).map(parts => gridLine(ui, parts))
@@ -163,6 +200,7 @@ export function registerAbovePrompt(on: On): void {
           </Box>
         </Box>
         {lines}
+        {hasFooter && footer(ui, footerParts(state, clockNow, columns), isCards)}
       </Box>
     )
   })

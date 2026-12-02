@@ -22,11 +22,11 @@ test('code lines are counted from each hunk, as /usage counts them', () => {
   expect(toolLines('Edit', 'not an object')).toBeUndefined()
 })
 
-test('the band counts the lines each edit changed, at once, and a failed edit adds none', async ($, on) => {
+test('the band counts the lines each edit changed, and a failed edit adds none', async ($, on) => {
   let fails = false
   on('tool.call', { tool: 'Edit' }, () => (fails ? { result: {}, isError: true as const, text: 'failed' } : { result: { structuredPatch: [HUNK] } }))
   on('tool.call', { tool: 'Write' }, () => ({ result: { type: 'create', structuredPatch: [], content: 'x\ny\n' } }))
-  stubEngine(on, { id: SESSION_ID })
+  const { clock } = stubEngine(on, { id: SESSION_ID })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
@@ -35,6 +35,8 @@ test('the band counts the lines each edit changed, at once, and a failed edit ad
   await $.tool.call({ tool: 'Write', file_path: '/b.ts', content: 'x\ny\n' })
   fails = true
   await $.tool.call({ tool: 'Edit', file_path: '/a.ts', old_string: 'x', new_string: 'y' })
+  // The band shows the count at the next refresh.
+  await clock.advance(10_000)
   expect(after(await texts(band), 'session code')).toBe('+4')
   expect(await texts(band)).toContain(' −1')
   await band.unmount()
@@ -60,7 +62,7 @@ test('the cost follows the session total every ten seconds, mods’ model calls 
   await band.unmount()
 })
 
-test('the cost also refreshes when Claude finishes a response, without waiting for the timer', async ($, on) => {
+test('a response reads the cost at once, and the band shows it at the next refresh with every other field', async ($, on) => {
   const session = { id: SESSION_ID, costUsd: 1 }
   const { clock } = stubEngine(on, session)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -72,6 +74,8 @@ test('the cost also refreshes when Claude finishes a response, without waiting f
   await $.turn.start({ text: 'hi', turnId: 't1' })
   await $.turn.complete({ answer: 'ok', durationMs: 10, isAborted: false, turnId: 't1', reason: 'answer', usage: USAGE })
   await clock.settle()
+  expect(after(await texts(band), 'cost')).toBe('$1.00')
+  await clock.advance(10_000)
   expect(after(await texts(band), 'cost')).toBe('$2.00')
   await band.unmount()
 })

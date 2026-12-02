@@ -1,39 +1,35 @@
-import type { Timer } from 'claude-code'
-
 import { conversationLines } from '../domain/code-lines'
 import { changeUsage, type Engine } from '../state/repository'
-import { inBackground } from './host.collector'
+import { recordContext } from './context.collector'
 
-// The rate-limit windows come only from Claude Code's own responses (session.measure); the
-// inspector makes no network request for them.
-const LIVE_USAGE_EVERY_MS = 10_000
-
-let liveUsageTimer: Timer | undefined
+// The rate-limit windows come only from Claude Code's own figures (session.measure and session.usage); the
+// inspector makes no network request for them. Read on the refresh cycle.
 let isReadingLiveUsage = false
 
-// The session's cost as the engine totals it now. A measurement comes only with a model
-// response, so other mods' model calls would otherwise wait for the next one to show.
+// The session's cost, the account's rate-limit windows and the context fill as the engine holds them now. A
+// measurement comes only with a model response, so other mods' model calls would otherwise wait for the next one.
 export async function refreshLiveUsage($: Engine): Promise<void> {
   if (isReadingLiveUsage) return
   isReadingLiveUsage = true
   try {
-    const { cost } = await $.session.usage()
-    if (!cost) return
-    await changeUsage($, current =>
-      current.costUsd === cost.usd && current.hasUnknownPrice === cost.hasUnknownPrice
-        ? current
-        : { ...current, costUsd: cost.usd, hasUnknownPrice: cost.hasUnknownPrice },
-    )
+    const { cost, rateLimits, context } = await $.session.usage()
+    await recordContext($, context)
+    // No windows reported keeps the last ones: a cleared session must not empty the account's limits.
+    const limits = rateLimits?.length ? rateLimits.map(limit => ({ kind: limit.kind, percentUsed: limit.percentUsed, resetsAt: limit.resetsAt })) : undefined
+    if (!cost && !limits) return
+    await changeUsage($, current => {
+      const isSameCost = !cost || (current.costUsd === cost.usd && current.hasUnknownPrice === cost.hasUnknownPrice)
+      const isSameLimits = !limits || JSON.stringify(current.rateLimits) === JSON.stringify(limits)
+      if (isSameCost && isSameLimits) return current
+      return {
+        ...current,
+        ...(cost ? { costUsd: cost.usd, hasUnknownPrice: cost.hasUnknownPrice } : {}),
+        rateLimits: limits ?? current.rateLimits,
+      }
+    })
   } finally {
     isReadingLiveUsage = false
   }
-}
-
-// Reads the session's cost now and every ten seconds; a new session start replaces the timer.
-export function startLiveUsagePoller($: Engine): void {
-  liveUsageTimer?.cancel()
-  inBackground(refreshLiveUsage($))
-  liveUsageTimer = $.clock.every(LIVE_USAGE_EVERY_MS, () => inBackground(refreshLiveUsage($)))
 }
 
 // Counts the lines Edit and Write changed from the transcript: the main conversation and the

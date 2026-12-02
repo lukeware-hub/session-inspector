@@ -10,7 +10,7 @@ const open = (args: string) => ({
 })
 
 test('tool calls are counted by name and passed on unchanged', async ($, on) => {
-  stubEngine(on)
+  const { clock } = stubEngine(on)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   const ran = await $.tool.call({ tool: 'Bash', command: 'ls' })
   expect(ran).toEqual({ result: {} })
@@ -29,6 +29,8 @@ test('tool calls are counted by name and passed on unchanged', async ($, on) => 
   expect(await pane.find({ type: 'Text', text: /^\s+1\s+0\s+\S+\s+\/secret\.txt$/ })).toBeTruthy()
   await pane.unmount()
 
+  // The band shows the count at the next refresh.
+  await clock.advance(10_000)
   const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
   const lines = (await band.findAll({ type: 'Text' })).map(found => found.text)
   expect(lines[lines.findIndex(text => text.trim() === 'tools') + 1]).toBe('3')

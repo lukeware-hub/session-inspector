@@ -11,7 +11,7 @@ test('the frame needs five rows; below that the rows stay bare', () => {
 })
 
 test('the framed band shows title, model, status and the three rows', async ($, on) => {
-  stubEngine(on)
+  const { clock } = stubEngine(on)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.session.measure({
     context: { tokens: 180_000, window: 200_000 },
@@ -19,6 +19,8 @@ test('the framed band shows title, model, status and the three rows', async ($, 
     cost: { usd: 3.5 },
     changed: ['context', 'cost', 'rateLimits'],
   })
+  // The band shows what the next refresh reads.
+  await clock.advance(10_000)
   for (const surface of ['terminal', 'desktop'] as const) {
     const band = await $.ui.mount({ ...BAND, surface })
     const lines = (await band.findAll({ type: 'Text' })).map(found => found.text)

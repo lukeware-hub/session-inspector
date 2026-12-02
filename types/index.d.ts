@@ -150,6 +150,12 @@ export type WifiRecord = {
   upBytesPerSecond?: number
 }
 
+// When the next ten-second refresh of the band runs.
+export type RefreshRecord = { nextAt?: number }
+
+// The Claude Code account the session is signed in with: its email and how it signs in (`claude.ai`, `console`, ...).
+export type AccountRecord = { email?: string; kind?: string }
+
 export type InspectorTab = 'overview' | 'context' | 'sessions' | 'activity' | 'tools' | 'agents' | 'files' | 'system'
 
 declare module 'claude-code' {
@@ -170,6 +176,8 @@ declare module 'claude-code' {
       pressure: Shaped<PressureRecord>
       results: Shaped<ResultRecord[]>
       loop: Shaped<LoopRecord>
+      refresh: Shaped<RefreshRecord>
+      account: Shaped<AccountRecord>
       tab: InspectorTab
     }
   }

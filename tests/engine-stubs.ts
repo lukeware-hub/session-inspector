@@ -22,6 +22,8 @@ export type Session = {
   liveAgents?: { id: string; status: string }[]
   // The session's total cost the engine answers; read at each call so a test can change it.
   costUsd?: number
+  // What $.session.identity() answers; a refusal when absent, as a mod installed for the user gets.
+  identity?: { kind: string; email?: string; contextEmail?: string }
 }
 
 // Stands for the engine beneath the plugin: each hook answers as a session does.
@@ -35,6 +37,10 @@ export function stubEngine(on: On, session: Session = { id: SESSION_ID }) {
   on('session.model', () => ({ value: MODEL }))
   on('session.cwd', () => ({ value: CWD }))
   on('session.repo', () => ({ value: session.host?.git ? { root: CWD, remote: null, internal: false, name: 'app' } : null }))
+  on('session.identity', () => ({
+    value: session.identity ? { ...session.identity, isVerified: true } : { deny: 'privacy refuses a user-tier caller' },
+  }))
+  on('prompt.context', (_, e) => ({ blocks: e.blocks }))
   on('session.info', () => ({ value: { transcriptPath: '', platform: 'linux' as const } }))
   on('process.run', (_, e) => {
     ran.push([...e.argv])

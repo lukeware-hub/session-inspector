@@ -39,7 +39,7 @@ Every hook returns what `next(e)` returns and is registered with `.catch(($, e, 
 
 The insights collector (`src/collectors/insights.collector.ts`) adds what helps a developer act: the context size at the end of each main turn and the auto-compaction threshold (from a local `/context` estimate), the largest tool results, and the loop detector. Its rules are pure functions in `src/domain/insights.ts`.
 
-The host collector (`src/collectors/host.collector.ts`) runs read-only local commands through `$.process.run`: `git` for line counts, the process list for CPU and memory, and the Wi-Fi byte counters on a 5-second `$.clock.every` timer started at `session.start` (see [SECURITY.md](../SECURITY.md)). It runs beside the event, never awaited by it, and its failures are dropped. The parsing is pure and lives in `src/domain/host.ts` and `src/domain/wifi.ts`.
+The host collector (`src/collectors/host.collector.ts`) runs read-only local commands through `$.process.run`: `git` for line counts, the process list for CPU and memory, and the Wi-Fi byte counters. The refresh collector (`src/collectors/refresh.collector.ts`) runs every read (context, cost and rate limits from `$.session.usage()`, subagents, compaction point, Wi-Fi, CPU and memory, git) together on one 10-second `$.clock.every` timer started at `session.start`, stores when the next cycle runs, then keeps a snapshot of the whole state that the band draws until the next refresh. It calls `$.ui.invalidate('ui.render')` each second so the countdown moves; the pane reads the live state (see [SECURITY.md](../SECURITY.md)). It runs beside the event, never awaited by it, and its failures are dropped. The parsing is pure and lives in `src/domain/host.ts` and `src/domain/wifi.ts`.
 
 ## State
 
@@ -53,7 +53,7 @@ The state lives in Claude Code's session state (`$.state`), declared in the cont
 
 ## Interface
 
-- **Footer band**: a `ui.render` hook on the `AbovePrompt` component. It draws a rounded frame with the title, model, effort and status, then up to four labelled rows (Context, Session, System, Limits) whose figures each carry a label, each fitted to the width by dropping whole figures from the end. With less than five rows of room it drops the frame. It stays out of the way of a survey. Its look is described in [DESIGN.md](../DESIGN.md).
+- **Footer band**: a `ui.render` hook on the `AbovePrompt` component. It draws a rounded frame with the title, model, effort and status, then up to four labelled rows (Context, Session, System, Limits) whose figures each carry a label, each fitted to the width by dropping whole figures from the end. Under the rows, when a line is left, a footer shows the account on the left and the countdown to the next refresh on the right. With less than five rows of room it drops the frame. It stays out of the way of a survey. Its look is described in [DESIGN.md](../DESIGN.md).
 - **Agent rows**: a `ui.render` hook on the `AgentRow` component puts a colored mark before each row of the agent list and keeps the row Claude Code draws (`src/ui/agent-row.tsx`). The engine's own bullet cannot be recolored, so the mark sits beside it.
 - **Pane**: a `ui.render` hook on the `Pane` component with the id `session-inspector`, opened by `$.ui.open` with a requested height so that, inline, every section fits. A row of buttons with hotkeys 1 to 8 switches the section, stored in the `tab` value.
 - Colors are theme keys (`claude`, `success`, `warning`, `error`, `diffAdded`, `diffRemoved`), so the mod follows the person's theme, dark or light.
@@ -72,6 +72,7 @@ The state lives in Claude Code's session state (`$.state`), declared in the cont
 ## Limitations of 0.1.0
 
 - A subagent's duration is known only once its turn completes.
-- CPU and memory are sampled at most every 10 seconds and only around turns and `/inspector`, so an idle session shows its last sample.
+- CPU and memory are sampled on the 10-second refresh cycle, and also around turns and `/inspector` at most once every 10 seconds.
+- The account collector (`src/collectors/account.collector.ts`) reads `$.session.identity()` at `session.start`. The built-in privacy mods refuse that to a mod installed for the user, so it also observes `prompt.context` and takes only the address from the `userEmail` block, returning the blocks unchanged.
 - Lines changed count tracked files; new files git does not track yet are not counted.
 - A pane opened in the fullscreen layout docks beside the transcript; only the footer band is always above the prompt.

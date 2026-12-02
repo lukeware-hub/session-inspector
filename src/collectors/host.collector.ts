@@ -7,13 +7,10 @@ import {
   parseUnixTable,
   parseWindowsTable,
 } from '../domain/host'
-import type { Timer } from 'claude-code'
-
 import { addWifiSample, parseWifiCounters, wifiCommand } from '../domain/wifi'
 import { changeGit, changeSystem, changeWifi, readGit, readSystem, type Engine } from '../state/repository'
 
 const SAMPLE_EVERY_MS = 10_000
-const WIFI_EVERY_MS = 5_000
 const COMMAND_TIMEOUT_MS = 10_000
 
 // Runs a read-only host command; undefined when it cannot run or fails.
@@ -58,10 +55,11 @@ export async function refreshGit($: Engine): Promise<void> {
   await changeGit($, current => ({ ...current, ...own, checkedAt: at }))
 }
 
-// CPU and memory of the Claude Code process tree, at most once every ten seconds.
-export async function sampleSystem($: Engine): Promise<void> {
+// CPU and memory of the Claude Code process tree. An event's sample comes at most once every ten seconds;
+// the refresh cycle's (`isDue`) always runs, so the band's figures change together on the cycle.
+export async function sampleSystem($: Engine, isDue = false): Promise<void> {
   const [previous, at, info] = await Promise.all([readSystem($), $.clock.now(), $.session.info()])
-  if (previous.sampledAt !== undefined && at - previous.sampledAt < SAMPLE_EVERY_MS) return
+  if (!isDue && previous.sampledAt !== undefined && at - previous.sampledAt < SAMPLE_EVERY_MS) return
   const isWindows = info.platform === 'windows'
   const output = await run($, isWindows ? WINDOWS_PROCESS_COMMAND : UNIX_PROCESS_COMMAND)
   const table = output === undefined ? undefined : isWindows ? parseWindowsTable(output) : parseUnixTable(output)
@@ -69,7 +67,6 @@ export async function sampleSystem($: Engine): Promise<void> {
   if (usage) await changeSystem($, current => addSystemSample(current, usage, at))
 }
 
-let wifiTimer: Timer | undefined
 let isReadingWifi = false
 
 // Reads the Wi-Fi counters once; skipped while the previous reading still runs.
@@ -85,13 +82,6 @@ export async function sampleWifi($: Engine): Promise<void> {
   } finally {
     isReadingWifi = false
   }
-}
-
-// Reads the Wi-Fi traffic now and every five seconds; a new session start replaces the timer.
-export function startWifiSampler($: Engine): void {
-  wifiTimer?.cancel()
-  inBackground(sampleWifi($))
-  wifiTimer = $.clock.every(WIFI_EVERY_MS, () => inBackground(sampleWifi($)))
 }
 
 // Host work runs beside the session and never holds up or breaks an event.

@@ -21,7 +21,7 @@ It runs inside Claude Code as a native mod, reading the engine's own events and 
 ## Constraints
 
 - Observer only: never changes, blocks or approves anything.
-- Keeps no tool arguments, file contents, prompts, model answers or credentials; file paths are the only argument it records.
+- Keeps no tool arguments, file contents, prompts, model answers or credentials; file paths are the only argument it records. The account's email, which Claude Code already holds, is shown in the band's footer.
 - No network access. The only host commands are read-only: `git` for line counts and the operating system's process listing for CPU and memory.
 - Uses only the mod interface Claude Code ships; values it cannot obtain are shown as missing, never guessed.
 - Plugin name `session-inspector` (names starting with `claude-` are reserved by Claude Code).

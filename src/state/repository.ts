@@ -2,22 +2,26 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import {
+  EMPTY_ACCOUNT,
   EMPTY_ACTIVITY,
   EMPTY_GIT,
   EMPTY_LOOP,
   EMPTY_PRESSURE,
+  EMPTY_REFRESH,
   EMPTY_SESSION,
   EMPTY_SPEED,
   EMPTY_STATS,
   EMPTY_SYSTEM,
   EMPTY_USAGE,
   EMPTY_WIFI,
+  type AccountRecord,
   type AgentRecord,
   type ContextReading,
   type FileRecord,
   type GitRecord,
   type LoopRecord,
   type PressureRecord,
+  type RefreshRecord,
   type ResultRecord,
   type InspectorState,
   type InspectorTab,
@@ -51,10 +55,12 @@ const wifiState = atom({ plugin: 'session-inspector', key: 'wifi' } as const, EM
 const pressureState = atom({ plugin: 'session-inspector', key: 'pressure' } as const, EMPTY_PRESSURE, { shape: 'pressure-1' })
 const resultsState = atom({ plugin: 'session-inspector', key: 'results' } as const, [], { shape: 'results-1' })
 const loopState = atom({ plugin: 'session-inspector', key: 'loop' } as const, EMPTY_LOOP, { shape: 'loop-1' })
+const refreshState = atom({ plugin: 'session-inspector', key: 'refresh' } as const, EMPTY_REFRESH, { shape: 'refresh-1' })
+const accountState = atom({ plugin: 'session-inspector', key: 'account' } as const, EMPTY_ACCOUNT, { shape: 'account-1' })
 const tabState = atom({ plugin: 'session-inspector', key: 'tab' } as const, 'overview' as InspectorTab)
 
 export async function readState($: Engine): Promise<InspectorState> {
-  const [session, contextReadings, activity, stats, tools, agents, usage, files, git, speed, system, wifi, pressure, results, loop, tab] = await Promise.all([
+  const [session, contextReadings, activity, stats, tools, agents, usage, files, git, speed, system, wifi, pressure, results, loop, refresh, account, tab] = await Promise.all([
     read($, sessionState),
     read($, contextState),
     read($, activityState),
@@ -70,9 +76,11 @@ export async function readState($: Engine): Promise<InspectorState> {
     read($, pressureState),
     read($, resultsState),
     read($, loopState),
+    read($, refreshState),
+    read($, accountState),
     read($, tabState),
   ])
-  return { session, contextReadings, activity, stats, tools, agents, usage, files, git, speed, system, wifi, pressure, results, loop, tab }
+  return { session, contextReadings, activity, stats, tools, agents, usage, files, git, speed, system, wifi, pressure, results, loop, refresh, account, tab }
 }
 
 export function readSession($: Engine): Promise<SessionRecord> {
@@ -146,6 +154,19 @@ export function changeResults($: Engine, change: Change<ResultRecord[]>): Promis
 
 export function changeLoop($: Engine, change: Change<LoopRecord>): Promise<LoopRecord> {
   return update($, loopState, change)
+}
+
+// The refresh cycle and the account belong to the process, so a new session keeps them.
+export function changeRefresh($: Engine, change: Change<RefreshRecord>): Promise<RefreshRecord> {
+  return update($, refreshState, change)
+}
+
+export function readAccount($: Engine): Promise<AccountRecord> {
+  return read($, accountState)
+}
+
+export function changeAccount($: Engine, change: Change<AccountRecord>): Promise<AccountRecord> {
+  return update($, accountState, change)
 }
 
 export function setTab($: Engine, tab: InspectorTab): Promise<InspectorTab> {
