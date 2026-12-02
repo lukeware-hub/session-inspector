@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { bandLayout } from '../src/ui/above-prompt'
-import { BAND, MODEL, PANE, USAGE, stubEngine } from './engine-stubs'
+import { BAND, MODEL, PANE, STARTED_AT, USAGE, stubEngine } from './engine-stubs'
 
 test('the frame needs five rows; below that the rows stay bare', () => {
   expect(bandLayout(8)).toEqual({ isFramed: true, rows: 4 })
@@ -183,4 +183,23 @@ test('desktop cards: a plain (not dimmed) border, and fewer columns when four wo
   const mid = await boxes(90)
   expect(mid.some(found => found.props.width === '25%')).toBe(false)
   expect(mid.some(found => found.props.width === '50%')).toBe(true)
+})
+
+test('the limits show when each window renews and the time left', async ($, on) => {
+  const { clock } = stubEngine(on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  // The band draws the reading taken at the next refresh, 10 seconds from the start.
+  const resetsAt = new Date(STARTED_AT + 10_000 + 130 * 60_000).toISOString()
+  await $.session.measure({
+    context: { tokens: 20_000, window: 200_000 },
+    rateLimits: [{ kind: 'five_hour', percentUsed: 62, resetsAt }],
+    changed: ['context', 'rateLimits'],
+  })
+  await clock.advance(10_000)
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const band = await $.ui.mount({ ...BAND, surface })
+    const texts = (await band.findAll({ type: 'Text' })).map(found => found.text)
+    expect(texts.some(text => text.includes('62%') && text.includes('(in 2h 10m)'))).toBe(true)
+    await band.unmount()
+  }
 })

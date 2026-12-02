@@ -2,6 +2,12 @@
 
 All notable changes to this project are written here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Each rate-limit window (5h, 7d, ...) shows when it renews, in local time, and the time left: `62% · today 14:30 (in 2h 10m)`. The date shows only when the reset is not today or tomorrow (`Thu 10 Dec 09:00`). The band shows it in the Limits row, next to the meter; the pane's limit lines show it in place of the bare clock time.
+
 ## [0.4.13] - 2026-12-02
 
 ### Added

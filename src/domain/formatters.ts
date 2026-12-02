@@ -93,6 +93,38 @@ export function currentLimit(limit: RateLimitRecord, now: number): RateLimitReco
   return { kind: limit.kind, percentUsed: 0 }
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+// Time left until `ms` from now, in two units at most: 45m, 2h 10m, 3d 4h.
+export function formatRemaining(ms: number): string {
+  const minutes = Math.max(0, Math.ceil(ms / MINUTE))
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ${pad(minutes % 60)}m`
+  return `${Math.floor(hours / 24)}d ${hours % 24}h`
+}
+
+// When a window renews, in local time: "today 14:30", "tomorrow 09:00", "Thu 02 Dec 09:00" (the date shows only
+// when it is not today or tomorrow). Undefined when the reset time is missing or unreadable.
+export function formatResetAt(resetsAt: string | undefined, now: number): string | undefined {
+  const at = resetsAt === undefined ? NaN : Date.parse(resetsAt)
+  if (Number.isNaN(at)) return undefined
+  const date = new Date(at)
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`
+  const startOfDay = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
+  const days = Math.round((startOfDay(date) - startOfDay(new Date(now))) / (24 * HOUR))
+  if (days === 0) return `today ${time}`
+  if (days === 1) return `tomorrow ${time}`
+  return `${WEEKDAYS[date.getDay()]} ${pad(date.getDate())} ${MONTHS[date.getMonth()]} ${time}`
+}
+
+// The renewal as one line: "today 14:30 (in 2h 10m)".
+export function formatReset(resetsAt: string | undefined, now: number): string | undefined {
+  const when = formatResetAt(resetsAt, now)
+  return when === undefined ? undefined : `${when} (in ${formatRemaining(Date.parse(resetsAt as string) - now)})`
+}
+
 // A path under the working folder, written relative to it with forward slashes.
 export function relativePath(path: string, cwd: string): string {
   const file = path.replace(/\\/g, '/')
