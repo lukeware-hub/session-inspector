@@ -160,7 +160,7 @@ export type InspectorTab = 'overview' | 'context' | 'sessions' | 'activity' | 't
 
 declare module 'claude-code' {
   interface PluginState {
-    'session-inspector': {
+    'mod-session-inspector': {
       session: Shaped<SessionRecord>
       context: Shaped<ContextReading[]>
       activity: Shaped<ActivityLog>

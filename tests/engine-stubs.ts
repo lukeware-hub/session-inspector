@@ -92,7 +92,7 @@ export const USAGE = {
 }
 
 export const PANE = {
-  plugin: 'session-inspector',
+  plugin: 'mod-session-inspector',
   component: 'Pane',
   requestId: 'session-inspector',
   props: {
@@ -106,7 +106,7 @@ export const PANE = {
 } as const
 
 export const BAND = {
-  plugin: 'session-inspector',
+  plugin: 'mod-session-inspector',
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,

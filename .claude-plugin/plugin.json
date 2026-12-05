@@ -1,6 +1,6 @@
 {
-  "name": "session-inspector",
-  "version": "0.4.16",
+  "name": "mod-session-inspector",
+  "version": "0.5.0",
   "description": "Native Developer Observability Dashboard for Claude Code: context, session, activity, tools and agents of the current session.",
   "author": {
     "name": "lukeware-hub"
@@ -13,5 +13,6 @@
     "tools",
     "agents"
   ],
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "repository": "https://github.com/lukeware-hub/mod-session-inspector"
 }

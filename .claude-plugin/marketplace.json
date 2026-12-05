@@ -1,15 +1,17 @@
 {
-  "name": "session-inspector",
-  "owner": { "name": "lukeware-hub" },
+  "name": "mod-session-inspector",
+  "owner": {
+    "name": "lukeware-hub"
+  },
   "metadata": {
     "description": "Session Inspector: a native observability dashboard for Claude Code."
   },
   "plugins": [
     {
-      "name": "session-inspector",
+      "name": "mod-session-inspector",
       "source": "./",
       "description": "Native Developer Observability Dashboard for Claude Code: context, session, activity, tools and agents of the current session.",
-      "version": "0.4.16"
+      "version": "0.5.0"
     }
   ]
 }

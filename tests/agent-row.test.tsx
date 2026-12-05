@@ -22,7 +22,7 @@ describe('agent row colors', () => {
 })
 
 const row = (id: string, status: 'running' | 'completed', isHidden = false) => ({
-  plugin: 'session-inspector',
+  plugin: 'mod-session-inspector',
   component: 'AgentRow' as const,
   requestId: id,
   // The agent as the engine lists it; only id, status and rowIds matter to the mod.

@@ -2,6 +2,12 @@
 
 All notable changes to this project are written here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-04
+
+### Changed
+- Renamed to `mod-session-inspector` (repo, marketplace and plugin). Install with `claude plugin install mod-session-inspector@mod-session-inspector`. Its saved session state is kept under the new plugin name, so the first session after the switch starts empty.
+- README rewritten (EN and pt-BR).
+
 ## [0.4.16] - 2026-12-02
 
 ### Fixed
